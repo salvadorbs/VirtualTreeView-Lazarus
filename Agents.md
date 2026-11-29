@@ -25,14 +25,20 @@ Important Directories
 - [`Source/`](Source/) - **ALL runtime LCL source code** (.pas files)
   - Pure runtime code only - no designtime dependencies
   - Compiled units (.ppu, .o) are generated in the project output directories
-  - Widgetset-specific helpers live in [`Source/units/<widgetset>/`](Source/units/)
-    (`win32`, `gtk2`, `gtk3`, `qt`, `qt5`, `qt6`, `cocoa`, `carbon`) and in
-    [`Source/include/intf/`](Source/include/intf/)
+  - The only widgetset-specific unit left in
+    [`Source/units/<widgetset>/`](Source/units/) is
+    `win32/virtualdragmanager.pas` (the real OLE drag manager); every
+    non-Windows widgetset uses the shared dummy unit
+  - Alpha blending implementations live in
+    [`Source/include/intf/<widgetset>/`](Source/include/intf/): `win32`,
+    `gtk`, `gtk2` and the thin Qt wrappers `qt`, `qt5`, `qt6`
   - Helpers shared by all non-Windows widgetsets live directly in
     [`Source/units/`](Source/units/) (`FakeMMSystem.pas` and the dummy
     `virtualdragmanager.pas`)
-  - Widgetsets without an alpha blending implementation share
+  - Widgetsets without an alpha blending implementation (`carbon`, `cocoa`,
+    `gtk3`) share
     [`Source/include/intf/vtgraphicsi_fallback.inc`](Source/include/intf/vtgraphicsi_fallback.inc)
+  - The Qt wrappers share [`Source/include/intf/vtgraphicsi_qt.inc`](Source/include/intf/vtgraphicsi_qt.inc)
   - The Win32 and Qt alpha blending implementations share their bitmap helpers
     through [`Source/include/intf/vtgraphicsi_helpers.inc`](Source/include/intf/vtgraphicsi_helpers.inc)
 - [`Packages/`](Packages/) - **Lazarus packages**
