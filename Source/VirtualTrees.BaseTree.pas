@@ -8376,12 +8376,9 @@ begin
                 DoStateChange([], [tsDrawSelecting, tsDrawSelPending]);
                 Invalidate;
               end
-              //gtk1 does not like to free a component in KeyDown
-              {$ifndef LCLGtk}
               else
                 if IsEditing then
                   CancelEditNode;
-              {$endif}
             end;
           VK_SPACE:
             if (toCheckSupport in FOptions.MiscOptions) and Assigned(FFocusedNode) and

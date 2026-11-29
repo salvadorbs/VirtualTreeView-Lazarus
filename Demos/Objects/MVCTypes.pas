@@ -261,10 +261,6 @@ type { TMVCNode is the encapsulation of a single Node in the structure.
     FLink:TMVCEditLink;
     procedure WMChar(var Message: TWMChar); message WM_CHAR;
     procedure WMKeyDown(var Message: TWMKeyDown); message WM_KEYDOWN;
-    //gtk1 has problems freeing a control inside keydow
-    {$ifdef LCLGtk}
-    procedure WMKeyUp(var Message: TWMKeyUp); message WM_KEYUP;
-    {$endif}
     procedure WMKillFocus(var Msg: TWMKillFocus); message WM_KILLFOCUS;
   protected
     procedure AutoAdjustSize;
@@ -949,10 +945,8 @@ begin
     VK_UP,
     VK_DOWN:
       FLink.FTree.WndProc(TMessage(Message));
-    {$ifndef LCLGtk}
     VK_RETURN:
       FLink.FTree.DoEndEdit;
-    {$endif}
     // standard clipboard actions,
     // Caution: to make these work you must not use default TAction classes like TEditPaste etc. in the application!
     Ord('C'):
@@ -979,14 +973,6 @@ begin
     end;
   end;
 end;
-
-{$ifdef LCLGtk}
-procedure TMVCEdit.WMKeyUp(var Message: TWMKeyUp);
-begin
-  if Message.CharCode = VK_RETURN then
-    FLink.FTree.DoEndEdit;
-end;
-{$endif}
 
 procedure TMVCEdit.WMKillFocus(var Msg: TWMKillFocus);
 begin

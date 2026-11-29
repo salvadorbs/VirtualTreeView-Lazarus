@@ -69,11 +69,17 @@
      {$undef windows}
 {$endif}                
 
-{$if defined(LCLGtk) or defined(LCLGtk2) or defined(LCLGtk3)}
+// GTK1 support was removed: the LCL still ships that interface, but it is
+// deprecated and no longer tested here.
+{$ifdef LCLGtk}
+  {$fatal GTK1 (LCLWidgetType=gtk) is no longer supported. Use gtk2 or gtk3.}
+{$endif}
+
+{$if defined(LCLGtk2) or defined(LCLGtk3)}
      {$undef windows}
 {$endif}
 
-{$if defined(LCLGtk) or defined(LCLGtk2) or defined(LCLGtk3)}
+{$if defined(LCLGtk2) or defined(LCLGtk3)}
 	{$define Gtk}
 {$endif}
 

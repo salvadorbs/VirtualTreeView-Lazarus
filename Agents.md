@@ -31,7 +31,9 @@ Important Directories
     non-Windows widgetset uses the shared dummy unit
   - Alpha blending implementations live in
     [`Source/include/intf/<widgetset>/`](Source/include/intf/): `win32`,
-    `gtk`, `gtk2` and the thin Qt wrappers `qt`, `qt5`, `qt6`
+    `gtk2` and the thin Qt wrappers `qt`, `qt5`, `qt6`
+  - GTK1 (`LCLWidgetType=gtk`) is not supported: `VTConfig.inc` stops the
+    compilation with an explicit error
   - Helpers shared by all non-Windows widgetsets live directly in
     [`Source/units/`](Source/units/) (`FakeMMSystem.pas` and the dummy
     `virtualdragmanager.pas`)
