@@ -6881,7 +6881,7 @@ end;
 procedure TBaseVirtualTree.FixDesignFontsPPI(const ADesignTimePPI: TDimension);
 begin
   inherited;
-  FHeader.FixDesignFontsPPI(ADesignTimePPI);
+  DoFixDesignFontPPI(FHeader.Font, ADesignTimePPI);
 end;
 {$IFEND}
 
@@ -18619,6 +18619,11 @@ begin
   FScalingFontsPPI := True;
   try
     inherited ScaleFontsPPI(AToPPI, AProportion);
+    // The header owns its own TFont, which is not a control property, so the
+    // LCL does not scale it. Scale it here as well; a header inheriting the
+    // tree font is already updated through CM_PARENTFONTCHANGED.
+    if not FHeader.ParentFont then
+      DoScaleFontPPI(FHeader.Font, AToPPI, AProportion);
   finally
     FScalingFontsPPI := WasScaling;
   end;
@@ -18628,8 +18633,6 @@ end;
 
 procedure TBaseVirtualTree.DoAutoAdjustLayout(const Mode: TLayoutAdjustmentPolicy;
   const XProportion, YProportion: Double);
-var
-  WasScaling: Boolean;
 begin
   inherited;
   if Mode in [lapAutoAdjustWithoutHorizontalScrolling, lapAutoAdjustForDPI] then
@@ -18671,22 +18674,6 @@ begin
       else
         FDragWidth := Scale96ToFont(DEFAULT_DRAG_WIDTH);
       FHeader.AutoAdjustLayout(XProportion, YProportion);
-      // The header uses its own TFont, which is not a control property, so the
-      // LCL does not scale it. Scale it here, together with the header geometry,
-      // and keep TVTHeader.AutoScale from recomputing the height from the scaled
-      // font: that would apply the DPI ratio twice (see Lazarus 405b441 and
-      // issue #42716). A header inheriting the tree font is already scaled by
-      // the LCL, scaling it here as well would apply the ratio twice.
-      if not FHeader.ParentFont then
-      begin
-        WasScaling := FScalingFontsPPI;
-        FScalingFontsPPI := True;
-        try
-          DoScaleFontPPI(FHeader.Font, 0, YProportion);
-        finally
-          FScalingFontsPPI := WasScaling;
-        end;
-      end;
       PrepareBitmaps(true, false);
     finally
       EnableAutoSizing;

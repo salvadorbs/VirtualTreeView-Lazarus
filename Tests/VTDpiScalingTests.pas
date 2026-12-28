@@ -44,6 +44,12 @@ type
   strict private
     fForm: TForm;
     fTree: TVirtualStringTree;
+    fHeaderPaintCount: Integer;
+    fHeaderPaintPPI: Integer;
+    fHeaderPaintHeight: Integer;
+    procedure TreeHeaderDraw(Sender: TVTHeader; HeaderCanvas: TCanvas;
+      Column: TVirtualTreeColumn; R: TRect; Hover, Pressed: Boolean;
+      DropMark: TVTDropMarkMode);
     procedure AssertAllNodesHaveHeight(AExpected: Integer; const AContext: string);
     function ScaledHeight(AHeight, AFromPPI, AToPPI: Integer): Integer;
   protected
@@ -64,6 +70,11 @@ type
     /// A header inheriting the tree font is scaled by the LCL through the tree:
     /// it must not be scaled a second time.
     procedure DpiChangeScalesInheritedHeaderFontOnce;
+
+    /// Header painting assigns Header.Font to the target canvas. TFont.Assign
+    /// converts it to Screen.PixelsPerInch, so the header canvas must restore
+    /// the header font PPI before drawing or the header text gets the wrong size.
+    procedure HeaderPaintUsesHeaderFontPPI;
 
     /// Header height and column width/spacing/margin still at their default
     /// value must be re-derived from the new font PPI instead of keeping the
@@ -95,7 +106,7 @@ type
 implementation
 
 uses
-  SysUtils;
+  SysUtils, Math;
 
 function TVTDpiScalingTreeCracker.CheckAreaWidth: TDimension;
 var
@@ -112,6 +123,15 @@ end;
 procedure TVTDpiScalingTreeCracker.Rescale(M, D: Integer);
 begin
   ChangeScale(M, D);
+end;
+
+procedure TVTDpiScalingTests.TreeHeaderDraw(Sender: TVTHeader;
+  HeaderCanvas: TCanvas; Column: TVirtualTreeColumn; R: TRect; Hover,
+  Pressed: Boolean; DropMark: TVTDropMarkMode);
+begin
+  Inc(fHeaderPaintCount);
+  fHeaderPaintPPI := HeaderCanvas.Font.PixelsPerInch;
+  fHeaderPaintHeight := HeaderCanvas.Font.Height;
 end;
 
 procedure TVTDpiScalingTests.SetUp;
@@ -277,6 +297,55 @@ begin
     StartHeight, fTree.Header.Font.Height);
   AssertEquals('Moving back must restore the header height.',
     StartHeaderHeight, fTree.Header.Height);
+end;
+
+procedure TVTDpiScalingTests.HeaderPaintUsesHeaderFontPPI;
+var
+  Bmp: Graphics.TBitmap;
+  Col: TVirtualTreeColumn;
+  HeaderPPI: Integer;
+begin
+  // Pick a header PPI different from the screen resolution so TFont.Assign
+  // would really convert the font if the canvas kept the screen resolution.
+  if Screen.PixelsPerInch = 168 then
+    HeaderPPI := 96
+  else
+    HeaderPPI := 168;
+
+  fTree.Header.ParentFont := False;
+  fTree.Header.Font.PixelsPerInch := HeaderPPI;
+  fTree.Header.Font.Height := Round(-12 * HeaderPPI / 96);
+  fTree.Header.Options := fTree.Header.Options + [hoOwnerDraw];
+
+  Col := fTree.Header.Columns.Add;
+  Col.Width := 120;
+  Col.Style := vsOwnerDraw;
+
+  fTree.OnHeaderDraw := TreeHeaderDraw;
+  fHeaderPaintCount := 0;
+  fHeaderPaintPPI := 0;
+  fHeaderPaintHeight := 0;
+
+  Bmp := Graphics.TBitmap.Create;
+  try
+    Bmp.PixelFormat := pf24bit;
+    Bmp.SetSize(160, Max(fTree.Header.Height, 40));
+    Bmp.Canvas.Brush.Color := clWhite;
+    Bmp.Canvas.FillRect(Rect(0, 0, Bmp.Width, Bmp.Height));
+    Bmp.Canvas.Font.PixelsPerInch := 96;
+
+    fTree.Header.Columns.PaintHeader(Bmp.Canvas,
+      Rect(0, 0, Bmp.Width, Bmp.Height), Point(0, 0));
+  finally
+    Bmp.Free;
+  end;
+
+  AssertTrue('OnHeaderDraw was not called: the header was not painted.',
+    fHeaderPaintCount > 0);
+  AssertEquals('The header canvas must use the header font PPI (issue #42716).',
+    HeaderPPI, fHeaderPaintPPI);
+  AssertEquals('The header canvas font must keep its height at the header PPI.',
+    fTree.Header.Font.Height, fHeaderPaintHeight);
 end;
 
 procedure TVTDpiScalingTests.DpiChangeUpdatesDefaultHeaderAndColumnSizes;

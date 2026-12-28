@@ -443,9 +443,6 @@ type
     procedure AutoFitColumns(Animated : Boolean; SmartAutoFitType : TSmartAutoFitType = smaUseColumnOption; RangeStartCol : Integer = NoColumn;  RangeEndCol : Integer = NoColumn); overload; virtual;
     procedure ColumnDropped(const P: TPoint);
     procedure DragTo(P : TPoint);
-    {$IF LCL_FullVersion >= 2010000}
-    procedure FixDesignFontsPPI(const ADesignTimePPI: Integer); virtual;
-    {$IFEND}
     function InHeader(P : TPoint) : Boolean; virtual;
     function InHeaderSplitterArea(P : TPoint) : Boolean; virtual;
     procedure Invalidate(Column : TVirtualTreeColumn; ExpandToBorder : Boolean = False; UpdateNowFlag : Boolean = False);
@@ -714,10 +711,11 @@ var
 begin
   if (toAutoChangeScale in TBaseVirtualTreeCracker(Tree).TreeOptions.AutoOptions) then
   begin
-    // During a DPI change the tree scales the header font and the header
-    // geometry by the same ratio in TBaseVirtualTree.DoAutoAdjustLayout.
-    // Recomputing the height from the already scaled font here would apply the
-    // ratio twice and leave the header at the wrong height (see issue #42716).
+    // During a DPI change the tree scales the header font in
+    // TBaseVirtualTree.ScaleFontsPPI and the header geometry by the same ratio
+    // in DoAutoAdjustLayout. Recomputing the height from the already scaled
+    // font here would apply the ratio twice and leave the header at the wrong
+    // height (see issue #42716).
     if TBaseVirtualTreeCracker(Tree).FScalingFontsPPI then
       Exit;
     //Ensure a minimum header size based on the font, so that all text is visible.
@@ -2582,15 +2580,6 @@ begin
     FDoingAutoFitColumns := False;
   end;
 end;
-
-//----------------------------------------------------------------------------------------------------------------------
-
-{$IF LCL_FullVersion >= 2010000}
-procedure TVTHeader.FixDesignFontsPPI(const ADesignTimePPI: Integer);
-begin
-  Tree.DoFixDesignFontPPI(Font, ADesignTimePPI);
-end;
-{$IFEND}
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -6267,6 +6256,10 @@ begin
     Font := Header.Font;
     if Font.Color = clDefault then
       Font.Color := FHeader.Tree.GetDefaultColor(dctFont);
+    // TFont.Assign (used by the property assignment above) converts the font to
+    // Screen.PixelsPerInch. Keep the header font resolution, otherwise the header
+    // text is drawn at the wrong size on a per-monitor DPI change (see issue #42716).
+    Font.PixelsPerInch := Header.Font.PixelsPerInch;
 
     {$IF LCL_FullVersion >= 2000000}
     if Images <> nil then
