@@ -4773,7 +4773,9 @@ end;
 
 //---------------------------------------------------------------------------------------------------------------------- 
 
-function TVirtualTreeColumnCompare(constref A, B: TVirtualTreeColumn): Integer;
+// TComparisonFunc<T> uses constref in FPC 3.2.2 and const from FPC 3.2.4 on.
+function TVirtualTreeColumnCompare(
+  {$IF FPC_FULLVERSION >= 30204}const{$ELSE}constref{$ENDIF} A, B: TVirtualTreeColumn): Integer;
 begin
   Result := CompareValue(A.Position, B.Position);
   if Result = 0 then
@@ -5092,7 +5094,7 @@ var
   I : Integer;
   lRemovedPosition: TColumnPosition;
 begin
-  if Action in [cnDeleting] then
+  if Action in [Classes.cnDeleting] then
   begin
     lRemovedPosition := TVirtualTreeColumn(Item).Position;
     // Adjust all positions larger than the deleted column's position. Fixes #959, #1049
