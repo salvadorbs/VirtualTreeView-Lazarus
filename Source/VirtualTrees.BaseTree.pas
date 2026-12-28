@@ -9062,6 +9062,11 @@ begin
   // when changing a scrollbar. Usually this is no problem since with the second level recursion no change of the
   // window size happens (the same values for the scrollbars are set, which shouldn't cause a window size change).
   // Appearently, this applies not to all systems, however.
+  //
+  // Issue #42856: on the Win32 widgetset, ignore size messages which do not
+  // come from the interface (e.g. triggered by a scrollbar change) to avoid
+  // recursion.
+  {$IFDEF LCLWin32}if (Message.SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
   if HandleAllocated and ([tsSizing, tsWindowCreating] * FStates = []) and (ClientHeight > 0) then
   try
     DoStateChange([tsSizing]);

@@ -1713,6 +1713,10 @@ begin
   case Message.Msg of
     LM_SIZE:
       begin
+        // Issue #42856: on the Win32 widgetset, ignore size messages which do
+        // not come from the interface (e.g. triggered by a scrollbar change)
+        // to avoid recursion.
+        {$IFDEF LCLWin32}if (TLMSize(Message).SizeType and Size_SourceIsInterface <> 0) then{$ENDIF}
         if not (tsWindowCreating in TBaseVirtualTreeCracker(FOwner).TreeStates) then
           if (hoAutoResize in FOptions) and not (hsAutoSizing in FStates) then
           begin
